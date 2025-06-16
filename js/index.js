@@ -578,8 +578,22 @@ document.querySelector('header h1').addEventListener('click', (e) => {
 }, false)
 
 function createEventFrom(person) {
+  // returns e.g. 2025-06-16T17:43:09.841+02:00
+  function toLocalISOString(date = new Date()) {
+    const offset = date.getTimezoneOffset();
+    const sign = offset < 0 ? '+' : '-';
+    const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+    const minutes = String(Math.abs(offset) % 60).padStart(2, '0');
+    
+    // Get local time by adjusting for timezone offset
+    const localTime = new Date(date.getTime() - offset * 60000);
+    const isoString = localTime.toISOString().slice(0, -1); // remove 'Z'
+    
+    return `${isoString}${sign}${hours}:${minutes}`;
+  }
+
   return {
-    timestamp: new Date().toISOString(),
+    timestamp: toLocalISOString(),
     type: person.isPresent ? 'check-in' : 'check-out',
     name: person.name
   }
