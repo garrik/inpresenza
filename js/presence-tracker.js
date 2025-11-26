@@ -36,17 +36,43 @@ function insertEvent(data) {
   }
 }
 
-function clearEvents() {
+function clearEvents(thresholdDate) {
   const transaction = db.transaction(STORE_NAME, "readwrite")
   const store = transaction.objectStore(STORE_NAME)
-  const clearRequest = store.clear()
 
-  clearRequest.onsuccess = () => {
-    console.info("Events cleared")
+  if (thresholdDate) {
+    const thresholdTime = thresholdDate.getTime()
+    console.info('Clear events older than', thresholdDate.toISOString())
+    const cursorRequest = store.openCursor()
+    cursorRequest.onsuccess = (event) => {
+      const cursor = event.target.result
+      if (!cursor) {
+        console.warn("Cursor not found. No event cleared.")
+        return
+      }
+
+      const record = cursor.value
+      // record.timestamp format is e.g. 2025-11-26T10:20:55.592+01:00
+      const recordTime = new Date(record.timestamp).getTime()
+
+      if (recordTime < thresholdTime) {
+        cursor.delete()
+      }
+
+      cursor.continue()
+    }
   }
+  else {
+    console.info('Clear all events')
+    const clearRequest = store.clear()
 
-  clearRequest.onerror = (e) => {
-    console.error("Failed to clear events", e.target.error)
+    clearRequest.onsuccess = () => {
+      console.info("Events cleared")
+    }
+
+    clearRequest.onerror = (e) => {
+      console.error("Failed to clear events", e.target.error)
+    }
   }
 }
 

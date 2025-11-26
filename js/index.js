@@ -504,9 +504,13 @@ function executeCommand(command) {
     showLoadPeopleFields()
   }
   else if (command === '#export') {
-    const time = new Date().toISOString()
-    exportEvents(csv => saveToFile(csv, `data-${time}.csv`, 'text/csv;charset=utf-8'))
-    clearEvents()
+    const date = new Date()
+    const time = date.toISOString()
+    exportEvents(csv => saveToFile(csv, `attendance-${time}.csv`, 'text/csv;charset=utf-8'))
+    // Clear all events that occurred before the start of the current day.
+    // This ensures that a later export on a different day will still include all events in current day.
+    date.setHours(0, 0, 0, 0)
+    clearEvents(date)
   }
 }
 
@@ -589,6 +593,11 @@ function createEventFrom(person) {
     const localTime = new Date(date.getTime() - offset * 60000);
     const isoString = localTime.toISOString().slice(0, -1); // remove 'Z'
     
+    // e.g. 
+    // isoString 2025-11-26T10:28:35.658
+    // sign + or -
+    // hours 01
+    // minutes 00
     return `${isoString}${sign}${hours}:${minutes}`;
   }
 
