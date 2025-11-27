@@ -1,3 +1,4 @@
+import { merryChristmas } from './christmas.js'
 import { insertEvent, clearEvents, exportEvents } from './presence-tracker.js'
 
 let people = [] // the informations about people presence in office
@@ -208,6 +209,12 @@ function renderEmployee(person, index = -1) {
     person.isPresent = e.target.checked
     updateInPresencePeopleStore()
     insertEvent(createEventFrom(person))
+
+    const isDecember = new Date().getMonth() === 11
+    if (isDecember && person.isPresent) {
+      const labelEl = e.target.nextElementSibling
+      merryChristmas(labelEl)
+    }
   }, false)
 
   if (index === -1) {
