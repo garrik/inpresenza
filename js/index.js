@@ -81,7 +81,7 @@ function createAddPersonFragmentIn(dialogEl) {
                     <fieldset>
                         <div class="pure-control-group">
                             <label for="name">Nome</label>
-                            <input id="name" type="text" placeholder="Nome" autocomplete="off">
+                            <input id="name" type="text" placeholder="Nome" autocomplete="off" maxlength="200">
                         </div>
                         <div class="pure-controls">
                             <button type="submit" class="pure-button pure-button-primary">Aggiungi</button>
