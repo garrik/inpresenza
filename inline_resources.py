@@ -11,6 +11,8 @@
 # Usage: ./inline_resources.py index.html
 #
 
+import base64
+import mimetypes
 import os
 import re
 import sys
@@ -111,6 +113,62 @@ def inline_css(html, base_dir=None):
     
     return pattern.sub(replace_stylesheet, html)
 
+def inline_img(html, base_dir=None):
+    # TODO: match when img element is split multi line
+    pattern = re.compile(r'<img\s+([^>]*?)src="([^"]+)"([^>]*?)/?>', re.IGNORECASE)
+
+    def replace_img(match):
+        pre_attrs = match.group(1)  # attributes before src
+        src = match.group(2)        # src attribute value
+        post_attrs = match.group(3) # attributes after src
+
+        if src.startswith('http://') or src.startswith('https://'):
+            content_type = attempt_get_content_type(src)
+            try:
+                with urllib.request.urlopen(src) as response:
+                    img_content = response.read()
+
+                print(f'Inlined remote img {src}')
+            except Exception as e:
+                print(f'Failed to download {src}: {e}', file=sys.stderr)
+                return match.group(0)
+        else:
+            img_path = os.path.join(base_dir, src)
+            content_type = attempt_get_content_type(img_path)
+            try:
+                with open(img_path, 'rb', encoding=None) as file:
+                    img_content = file.read()
+
+                print(f'Inlined local img {img_path}')
+            except FileNotFoundError:
+                print(f'File not found: {img_path}', file=sys.stderr)
+                return match.group(0)
+
+        # Encode image as base64
+        img_base64 = base64.b64encode(img_content).decode('utf-8')
+
+        # Create data URL
+        data_url = f"data:{content_type};base64,{img_base64}"
+
+        # Reconstruct img tag with data URL
+        return f'<img {pre_attrs}src="{data_url}" {post_attrs}/>'
+    
+    # Path may be an url
+    def attempt_get_content_type(path):
+        content_type = mimetypes.guess_type(path)[0]
+        if not content_type:
+            # Default fallback based on common extensions
+            ext = os.path.splitext(path)[1].lower()
+            content_type = {
+                '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+                '.png': 'image/png', '.gif': 'image/gif',
+                '.bmp': 'image/bmp', '.webp': 'image/webp',
+                '.svg': 'image/svg+xml'
+            }.get(ext, 'image/jpeg')
+        return content_type
+
+    return pattern.sub(replace_img, html)
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print('Usage: ./inline_resources.py index.html')
@@ -125,6 +183,7 @@ if __name__ == "__main__":
     html = move_scripts_to_body_end(html)
     html = inline_js(html, base_dir)
     html = inline_css(html, base_dir)
+    #html = inline_img(html, base_dir)
 
     output_file = os.path.basename(html_path).replace('.html', '.inlined.html')
     output_path = os.path.join(base_dir, output_file)
